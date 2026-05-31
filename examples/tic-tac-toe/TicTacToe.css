@@ -1,0 +1,128 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #1a1a2e;
+  --board-bg: #16213e;
+  --cell-bg: #0f3460;
+  --cell-hover: #1a4a7a;
+  --cell-border: #0a2a50;
+  --text-primary: #eaeaea;
+  --text-secondary: #a0a0a0;
+  --accent-x: #e94560;
+  --accent-o: #0f9b54;
+  --accent-draw: #f39c12;
+  --btn-bg: #e94560;
+  --btn-hover: #c73e54;
+}
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.status {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-height: 1.5em;
+}
+
+.board {
+  border-collapse: collapse;
+  background: var(--board-bg);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.board td {
+  padding: 0;
+}
+
+.cell {
+  width: 90px;
+  height: 90px;
+  font-size: 3rem;
+  font-weight: 800;
+  border: 3px solid var(--cell-border);
+  background: var(--cell-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease-in-out;
+}
+
+.cell:hover:not(:disabled) {
+  background: var(--cell-hover);
+}
+
+.cell:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.cell.x {
+  color: var(--accent-x);
+}
+
+.cell.o {
+  color: var(--accent-o);
+}
+
+.board tr:first-child .cell {
+  border-top: none;
+}
+
+.board tr:last-child .cell {
+  border-bottom: none;
+}
+
+.board tr .cell:first-child {
+  border-left: none;
+}
+
+.board tr .cell:last-child {
+  border-right: none;
+}
+
+.reset-btn {
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.6rem 2rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--btn-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.2s ease-in-out;
+}
+
+.reset-btn:hover {
+  background: var(--btn-hover);
+}
