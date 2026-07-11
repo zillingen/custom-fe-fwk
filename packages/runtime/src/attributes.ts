@@ -19,7 +19,7 @@ export const setAttributes = (el: HTMLElement, attrs: Omit<VNodeProps, 'on'>): v
   }
 }
 
-const setClass = (el: HTMLElement, className: unknown) => {
+export const setClass = (el: HTMLElement, className: unknown): void => {
   el.className = ''
 
   if (typeof className === 'string') {
@@ -31,11 +31,15 @@ const setClass = (el: HTMLElement, className: unknown) => {
   }
 }
 
-const setStyle = (el: HTMLElement, name: string, value: string | null) => {
+export const setStyle = (el: HTMLElement, name: string, value: string | null): void => {
   el.style.setProperty(name, value)
 }
 
-const setAttribute = (el: HTMLElement, name: string, value: unknown) => {
+export const removeStyle = (el: HTMLElement, name: string): void => {
+  el.style.removeProperty(name)
+}
+
+export const setAttribute = (el: HTMLElement, name: string, value: unknown): void => {
   if (value === null) {
     removeAttribute(el, name)
   } else {
@@ -43,6 +47,6 @@ const setAttribute = (el: HTMLElement, name: string, value: unknown) => {
   }
 }
 
-const removeAttribute = (el: HTMLElement, name: string) => {
+export const removeAttribute = (el: HTMLElement, name: string): void => {
   el.removeAttribute(name)
 }

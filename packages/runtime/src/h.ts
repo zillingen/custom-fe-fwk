@@ -29,3 +29,21 @@ export const hFragment = (vNodes: Array<VNode | string | null | undefined>): VFr
   type: DOM_TYPES.FRAGMENT,
   children: mapTextNodes(withoutNulls(vNodes))
 })
+
+export const extractChildren = (vdom: VNode): VNode[] => {
+  if (vdom.type === DOM_TYPES.TEXT || !vdom.children) {
+    return []
+  }
+
+  const children: VNode[] = []
+
+  for (const child of vdom.children) {
+    if (child.type === DOM_TYPES.FRAGMENT) {
+      children.push(...extractChildren(child))
+    } else {
+      children.push(child)
+    }
+  }
+
+  return children
+}

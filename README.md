@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/npm/l/custom-fe-fwk.svg)](https://github.com/zillingen/custom-fe-fwk/blob/main/LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-2D79C7.svg?style=flat&logo=TypeScript&logoColor=white)](https://www.typescriptlang.org/)
 
-A minimal frontend framework built from scratch to teach web developers how frontend frameworks work under the hood.
+A minimal frontend framework built from scratch for learning how frontend frameworks work under the hood.
 
 ## 🎯 What is this?
 
@@ -197,24 +197,11 @@ npm run lint
 npm run lint:fix
 ```
 
-## 🤝 Contributing
-
-This project is primarily educational, but contributions are welcome:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
 ## 📄 License
 
 MIT License - see [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
-
-This framework was created as a learning tool to help developers understand how frontend frameworks work. It's inspired by the excellent work of the React, Vue, and Svelte teams.
-
 ---
 
 **Built for learning. Built from scratch. Built for you.**
+

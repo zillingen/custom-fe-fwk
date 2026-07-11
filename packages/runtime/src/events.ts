@@ -16,7 +16,7 @@ export const addEventListeners = (listeners: EventHandlers = {}, el: Element | n
   return addedListeners
 }
 
-const addEventListener = (eventName: EventName, handler: EventHandler, el: Element) => {
+export const addEventListener = (eventName: EventName, handler: EventHandler, el: Element): EventHandler => {
   el.addEventListener(eventName, handler)
 
   return handler
