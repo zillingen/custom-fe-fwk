@@ -13,6 +13,7 @@ export type EventHandlers = Partial<{
 export type VNodeProps = {
   on?: EventHandlers,
   class?: string | string[]
+  style?: Record<string, string | null>
   [prop: string]: unknown
 }
 

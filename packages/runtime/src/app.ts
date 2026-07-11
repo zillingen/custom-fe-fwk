@@ -2,6 +2,7 @@ import { destroyDom } from './destroy-dom'
 import { Dispatcher } from './dispatcher'
 import type { VNode } from './h.types'
 import { mountDom } from './mount-dom'
+import { patchDOM } from './patch-dom'
 
 export type State = Record<string, unknown>
 export type Reducer<S = State> = (state: S, payload: unknown) => S
@@ -46,10 +47,12 @@ export function createApp<S>({ state, view, reducers = {} }: App<S>): AppInstanc
       throw new Error('Invalid parent element provided to renderApp()')
     }
 
-    if (vdom) destroyDom(vdom)
+    if (!vdom) {
+      throw new Error('Cannot patch DOM: no previous VDOM')
+    }
 
-    vdom = view(state, emit)
-    mountDom(vdom, parentEl)
+    const newVdom = view(state, emit)
+    vdom = patchDOM(vdom, newVdom, parentEl)
   }
 
   return {
@@ -58,7 +61,8 @@ export function createApp<S>({ state, view, reducers = {} }: App<S>): AppInstanc
        throw new Error('App is already mounted')
       }
       parentEl = _parentEl
-      renderApp()
+      vdom = view(state, emit)
+      mountDom(vdom, parentEl)
     },
 
     unmount() {
