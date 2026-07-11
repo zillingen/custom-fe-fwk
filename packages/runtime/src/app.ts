@@ -57,6 +57,9 @@ export function createApp<S>({ state, view, reducers = {} }: App<S>): AppInstanc
 
   return {
     mount(_parentEl: HTMLElement) {
+      if (!_parentEl || !(_parentEl instanceof HTMLElement)) {
+        throw new Error('Invalid parent element provided to renderApp()')
+      }
       if (parentEl) {
        throw new Error('App is already mounted')
       }
