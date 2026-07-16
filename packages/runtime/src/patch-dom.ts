@@ -1,7 +1,8 @@
 import { removeAttribute, removeStyle, setAttribute, setStyle } from './attributes';
 import { destroyDom } from './destroy-dom';
 import { DOM_TYPES, extractChildren } from './h';
-import type { EventHandlers, VElementNode, VNode, VNodeProps, VTextNode } from './h.types';
+import type { EventHandlers, VElementNode, VNode, VNodeProps, VTextNode } from './h.types'
+import type { HostComponent } from './host-component.types';
 import { mountDom } from './mount-dom';
 import { areNodesEqual } from './nodes-equal';
 import { ARRAY_DIFF_OP, arraysDiff, arraysDiffSequence } from './utils/arrays';
@@ -9,11 +10,21 @@ import { objectsDiff } from './utils/objects';
 import { isNotBlankOrEmptyString } from './utils/strings';
 import { addEventListener } from './events'
 
-export const patchDOM = (oldVdom: VNode, newVdom: VNode, parentEl: HTMLElement): VNode => {
+export const patchDOM = (
+  oldVdom: VNode, 
+  newVdom: VNode, 
+  parentEl: HTMLElement,
+  hostComponent: HostComponent | null = null
+): VNode => {
   if (!areNodesEqual(oldVdom, newVdom)) {
     const index = findIndexInParent(parentEl, oldVdom.el)
     destroyDom(oldVdom)
-    mountDom(newVdom, parentEl, index)
+    mountDom(
+      newVdom, 
+      parentEl, 
+      index,
+      hostComponent
+    )
 
     return newVdom
   }
@@ -32,12 +43,16 @@ export const patchDOM = (oldVdom: VNode, newVdom: VNode, parentEl: HTMLElement):
     }
 
     case DOM_TYPES.ELEMENT: {
-      patchElement(oldVdom as VElementNode, newVdom as VElementNode)
+      patchElement(
+        oldVdom as VElementNode, 
+        newVdom as VElementNode,
+        hostComponent
+      )
       break
     }
   }
 
-  patchChildren(oldVdom, newVdom)
+  patchChildren(oldVdom, newVdom, hostComponent)
 
   return newVdom
 }
@@ -66,7 +81,11 @@ const patchText = (oldVdom: VTextNode, newVdom: VTextNode) => {
   }
 }
 
-const patchElement = (oldVdom: VElementNode, newVdom: VElementNode) => {
+const patchElement = (
+  oldVdom: VElementNode, 
+  newVdom: VElementNode,
+  hostComponent: HostComponent | null
+) => {
   const el = oldVdom.el
 
   if (!el) {
@@ -90,7 +109,13 @@ const patchElement = (oldVdom: VElementNode, newVdom: VElementNode) => {
   patchAttrs(el, oldAttrs, newAttrs)
   patchClasses(el, oldClass, newClass)
   patchStyles(el, oldStyle, newStyle)
-  newVdom.listeners = patchEvents(el, oldListeners ?? {}, oldEvents ?? {}, newEvents ?? {})
+  newVdom.listeners = patchEvents(
+    el, 
+    oldListeners ?? {}, 
+    oldEvents ?? {}, 
+    newEvents ?? {},
+    hostComponent
+  )
 }
 
 const patchAttrs = (el: HTMLElement, oldAttrs: Record<string, unknown>, newAttrs: Record<string, unknown>) => {
@@ -142,7 +167,8 @@ const patchEvents = (
   el: HTMLElement, 
   oldListeners: EventHandlers = {},
   oldEvents: EventHandlers = {},
-  newEvents: EventHandlers = {}
+  newEvents: EventHandlers = {},
+  hostComponent: HostComponent | null
 ) => {
   const { removed, added, updated } = objectsDiff(oldEvents, newEvents)
 
@@ -159,7 +185,12 @@ const patchEvents = (
     const eventName = name as keyof EventHandlers
     if (newEvents[eventName]) {
       const listener =
-        addEventListener(eventName, newEvents[eventName], el)
+        addEventListener(
+          eventName, 
+          newEvents[eventName], 
+          el,
+          hostComponent
+        )
       addedListeners[eventName] = listener
     }
   }
@@ -167,7 +198,11 @@ const patchEvents = (
   return addedListeners
 }
 
-const patchChildren = (oldVdom: VNode, newVdom: VNode) => {
+const patchChildren = (
+  oldVdom: VNode, 
+  newVdom: VNode,
+  hostComponent: HostComponent | null
+) => {
   const oldChildren = extractChildren(oldVdom)
   const newChildren = extractChildren(newVdom)
   const parentEl = oldVdom.el as HTMLElement
@@ -180,10 +215,16 @@ const patchChildren = (oldVdom: VNode, newVdom: VNode) => {
 
   for (const operation of diffSeq) {
     const { index, item } = operation
+    const offset = hostComponent?.offset ?? 0
 
     switch (operation.op) {
       case ARRAY_DIFF_OP.ADD: {
-        mountDom(item, parentEl, index)
+        mountDom(
+          item, 
+          parentEl, 
+          index + offset, 
+          hostComponent
+        )
         break
       }
 
@@ -197,17 +238,27 @@ const patchChildren = (oldVdom: VNode, newVdom: VNode) => {
         const oldChild = oldChildren[originalIndex]!
         const newChild = newChildren[index]!
         const el = oldChild.el
-        const elAtTargetIndex = parentEl.childNodes[index]
+        const elAtTargetIndex = parentEl.childNodes[index + offset]
 
         parentEl.insertBefore(el!, elAtTargetIndex ?? null)
-        patchDOM(oldChild, newChild, parentEl)
+        patchDOM(
+          oldChild, 
+          newChild, 
+          parentEl, 
+          hostComponent
+        )
 
         break
       }
 
       case ARRAY_DIFF_OP.NOOP: {
         const { originalIndex } = operation
-        patchDOM(oldChildren[originalIndex]!, newChildren[index]!, parentEl)
+        patchDOM(
+          oldChildren[originalIndex]!, 
+          newChildren[index]!, 
+          parentEl,
+          hostComponent
+        )
         break
       }
     }

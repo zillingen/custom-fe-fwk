@@ -1,5 +1,5 @@
 import { expect, describe, it, test } from 'vitest'
-import { entries, objectsDiff } from '../objects'
+import { entries, objectsDiff, hasOwnProperty } from '../objects'
 
 test('entries', () => {
   const sampleObj = {
@@ -62,5 +62,23 @@ describe('objectsDiff', () => {
       removed: [],
       updated: ['x']
     })
+  })
+})
+
+describe('hasOwnProperty', () => {
+  it('returns true for own property', () => {
+    expect(hasOwnProperty({ a: 1 }, 'a')).toBe(true)
+  })
+
+  it('returns false for inherited property', () => {
+    expect(hasOwnProperty({ a: 1 }, 'toString')).toBe(false)
+  })
+
+  it('returns false for non-existent property', () => {
+    expect(hasOwnProperty({ a: 1 }, 'b')).toBe(false)
+  })
+
+  it('returns false for empty object', () => {
+    expect(hasOwnProperty({}, 'anything')).toBe(false)
   })
 })
