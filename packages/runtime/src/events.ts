@@ -1,14 +1,24 @@
 import type { EventHandlers, EventHandler, EventName } from './h.types'
+import type { HostComponent } from './component'
 import { entries } from './utils/objects'
 
-export const addEventListeners = (listeners: EventHandlers = {}, el: Element | null): EventHandlers => {
+export const addEventListeners = (
+  listeners: EventHandlers = {}, 
+  el: Element | null,
+  hostComponent: HostComponent | null = null
+): EventHandlers => {
   const addedListeners: EventHandlers = {}
 
   if (!el) return addedListeners
 
   entries(listeners).forEach(([eventName, handler]) => {
     if (handler) {
-      const listener = addEventListener(eventName, handler, el)
+      const listener = addEventListener(
+        eventName, 
+        handler, 
+        el,
+        hostComponent
+      )
       addedListeners[eventName] = listener
     }
   })
@@ -16,10 +26,23 @@ export const addEventListeners = (listeners: EventHandlers = {}, el: Element | n
   return addedListeners
 }
 
-export const addEventListener = (eventName: EventName, handler: EventHandler, el: Element): EventHandler => {
-  el.addEventListener(eventName, handler)
+export const addEventListener = (
+  eventName: EventName, 
+  handler: EventHandler, 
+  el: Element,
+  hostComponent: HostComponent | null = null
+): EventHandler => {
+  function boundHandler(this: unknown, ...args: unknown[]) {
+    if (hostComponent) {
+      (handler as (...args: unknown[]) => void).apply(hostComponent, args)
+    } else {
+      handler.call(this as HTMLElement, ...args)
+    }
+  }
 
-  return handler
+  el.addEventListener(eventName, boundHandler)
+
+  return boundHandler
 }
 
 export const removeEventListeners = (listeners: EventHandlers = {}, el: HTMLElement | null): void => {

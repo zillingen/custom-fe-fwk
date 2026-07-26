@@ -19,12 +19,10 @@ describe('events', () => {
       const clickHandler = vi.fn()
       const listeners = { click: clickHandler }
       
-      const addedListeners = addEventListeners(listeners, el)
+      addEventListeners(listeners, el)
       
-      // Trigger the event
       el.click()
       
-      expect(addedListeners).toEqual({ click: clickHandler })
       expect(clickHandler).toHaveBeenCalledTimes(1)
     })
 
@@ -36,16 +34,11 @@ describe('events', () => {
         mouseover: mouseoverHandler 
       }
       
-      const addedListeners = addEventListeners(listeners, el)
+      addEventListeners(listeners, el)
       
-      // Trigger events
       el.click()
       el.dispatchEvent(new MouseEvent('mouseover'))
       
-      expect(addedListeners).toEqual({ 
-        click: clickHandler,
-        mouseover: mouseoverHandler 
-      })
       expect(clickHandler).toHaveBeenCalledTimes(1)
       expect(mouseoverHandler).toHaveBeenCalledTimes(1)
     })
@@ -91,12 +84,10 @@ describe('events', () => {
       const customHandler = vi.fn()
       const listeners = { 'custom-event': customHandler } as EventHandlers
       
-      const addedListeners = addEventListeners(listeners, el)
+      addEventListeners(listeners, el)
       
-      // Trigger custom event
       el.dispatchEvent(new CustomEvent('custom-event'))
       
-      expect(addedListeners).toEqual({ 'custom-event': customHandler })
       expect(customHandler).toHaveBeenCalledTimes(1)
     })
 
@@ -117,10 +108,9 @@ describe('events', () => {
       const clickHandler = vi.fn()
       const listeners = { click: clickHandler }
       
-      addEventListeners(listeners, el)
-      removeEventListeners(listeners, el)
+      const addedListeners = addEventListeners(listeners, el)
+      removeEventListeners(addedListeners, el)
       
-      // Trigger the event - should not call handler
       el.click()
       
       expect(clickHandler).not.toHaveBeenCalled()
@@ -134,10 +124,9 @@ describe('events', () => {
         mouseover: mouseoverHandler 
       }
       
-      addEventListeners(listeners, el)
-      removeEventListeners(listeners, el)
+      const addedListeners = addEventListeners(listeners, el)
+      removeEventListeners(addedListeners, el)
       
-      // Trigger events - should not call handlers
       el.click()
       el.dispatchEvent(new MouseEvent('mouseover'))
       
@@ -176,10 +165,9 @@ describe('events', () => {
       const customHandler = vi.fn()
       const listeners = { 'custom-event': customHandler } as EventHandlers
       
-      addEventListeners(listeners, el)
-      removeEventListeners(listeners, el)
+      const addedListeners = addEventListeners(listeners, el)
+      removeEventListeners(addedListeners, el)
       
-      // Trigger custom event - should not call handler
       el.dispatchEvent(new CustomEvent('custom-event'))
       
       expect(customHandler).not.toHaveBeenCalled()
@@ -223,20 +211,15 @@ describe('events', () => {
     it('adds and removes listeners in sequence correctly', () => {
       const handler = vi.fn()
       
-      // Add listener
       const addedListeners = addEventListeners({ click: handler }, el)
-      expect(addedListeners).toEqual({ click: handler })
       
-      // Trigger event - should work
       el.click()
       expect(handler).toHaveBeenCalledTimes(1)
       
-      // Remove listener
       removeEventListeners(addedListeners, el)
       
-      // Trigger event again - should not work
       el.click()
-      expect(handler).toHaveBeenCalledTimes(1) // Still 1
+      expect(handler).toHaveBeenCalledTimes(1)
     })
 
     it('handles rapid add/remove cycles', () => {
@@ -259,21 +242,17 @@ describe('events', () => {
       const clickHandler = vi.fn()
       const keydownHandler = vi.fn()
       
-      // Add different event types
-      addEventListeners({ click: clickHandler }, el)
+      const clickAdded = addEventListeners({ click: clickHandler }, el)
       addEventListeners({ keydown: keydownHandler }, el)
       
-      // Trigger both
       el.click()
       el.dispatchEvent(new KeyboardEvent('keydown'))
       
       expect(clickHandler).toHaveBeenCalledTimes(1)
       expect(keydownHandler).toHaveBeenCalledTimes(1)
       
-      // Remove only click
-      removeEventListeners({ click: clickHandler }, el)
+      removeEventListeners(clickAdded, el)
       
-      // Only keydown should work
       el.click()
       el.dispatchEvent(new KeyboardEvent('keydown'))
       

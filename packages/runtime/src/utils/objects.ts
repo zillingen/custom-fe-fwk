@@ -20,3 +20,7 @@ export const objectsDiff = (oldObj: object, newObj: object): ObjectsDiff => {
     ),
   }
 }
+
+export const hasOwnProperty = <T extends object>(obj: T, prop: string): boolean => {
+  return Object.prototype.hasOwnProperty.call(obj, prop)
+}

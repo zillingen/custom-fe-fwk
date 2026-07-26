@@ -1,18 +1,24 @@
 import { setAttributes } from './attributes';
 import { addEventListeners } from './events';
 import { DOM_TYPES } from './h';
-import type { VNodeProps, VElementNode, VFragmentNode, VNode, VTextNode } from './h.types';
+import type { VNodeProps, VElementNode, VFragmentNode, VNode, VTextNode } from './h.types'
+import type { HostComponent } from './component';
 
-export const mountDom = (vdom: VNode, parentEl: HTMLElement, index?: number | null): void => {
+export const mountDom = (
+  vdom: VNode, 
+  parentEl: HTMLElement, 
+  index?: number | null,
+  hostComponent: HostComponent | null = null
+): void => {
   switch (vdom.type) {
     case DOM_TYPES.TEXT:
       createTextNode(vdom, parentEl, index) 
       break
     case DOM_TYPES.ELEMENT:
-      createElementNode(vdom, parentEl, index)
+      createElementNode(vdom, parentEl, index, hostComponent)
       break
     case DOM_TYPES.FRAGMENT:
-      createFragmentNodes(vdom, parentEl, index)
+      createFragmentNodes(vdom, parentEl, index, hostComponent)
       break
     default:
       throw new Error(`Can't mount DOM from: ${vdom}`)
@@ -28,33 +34,53 @@ const createTextNode = (node: VTextNode, parentEl: HTMLElement, index?: number |
   insert(textNode, parentEl, index)
 }
 
-const createFragmentNodes = (vdom: VFragmentNode, parentEl: HTMLElement, index?: number | null) => {
+const createFragmentNodes = (
+  vdom: VFragmentNode, 
+  parentEl: HTMLElement, 
+  index?: number | null,
+  hostComponent: HostComponent | null = null
+) => {
   const { children } = vdom
   vdom.el = parentEl
 
   children.forEach((child, i) => 
-    mountDom(child, parentEl, index ? index + i : null)
+    mountDom(
+      child, 
+      parentEl, 
+      index ? index + i : null,
+      hostComponent
+    )
   )
 }
 
-const createElementNode = (vdom: VElementNode, parentEl: HTMLElement, index?: number | null) => {
+const createElementNode = (
+  vdom: VElementNode, 
+  parentEl: HTMLElement, 
+  index?: number | null,
+  hostComponent: HostComponent | null = null
+) => {
   const { tag, props, children } = vdom
 
   const element = document.createElement(tag)
   if (!element) {
     throw new Error(`Can't create element for ${tag}`)
   }
-  addProps(element, props, vdom)
+  addProps(element, props, vdom, hostComponent)
   vdom.el = element
 
-  children?.forEach((child) => mountDom(child, element))
+  children?.forEach((child) => mountDom(child, element, null, hostComponent))
   insert(element, parentEl, index)
 }
 
-const addProps = (el: HTMLElement, props: VNodeProps = {}, vdom: VElementNode) => {
+const addProps = (
+  el: HTMLElement, 
+  props: VNodeProps = {}, 
+  vdom: VElementNode,
+  hostComponent: HostComponent | null
+) => {
   const { on: events, ...attrs } = props
 
-  vdom.listeners = addEventListeners(events, el) 
+  vdom.listeners = addEventListeners(events, el, hostComponent) 
   setAttributes(el, attrs)
 }
 
