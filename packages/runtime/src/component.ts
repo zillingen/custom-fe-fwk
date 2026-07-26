@@ -5,6 +5,10 @@ import { mountDom } from './mount-dom'
 import { patchDOM } from './patch-dom'
 import { hasOwnProperty } from './utils/objects'
 
+export type HostComponent = {
+  readonly offset: number
+}
+
 type DefineComponentArgs = {
   render: () => VNode
   state: (props: VNodeProps) => Record<string, unknown>

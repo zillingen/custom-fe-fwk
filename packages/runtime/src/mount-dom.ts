@@ -2,7 +2,7 @@ import { setAttributes } from './attributes';
 import { addEventListeners } from './events';
 import { DOM_TYPES } from './h';
 import type { VNodeProps, VElementNode, VFragmentNode, VNode, VTextNode } from './h.types'
-import type { HostComponent } from './host-component.types';
+import type { HostComponent } from './component';
 
 export const mountDom = (
   vdom: VNode, 

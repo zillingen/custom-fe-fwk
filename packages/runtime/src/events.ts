@@ -1,10 +1,11 @@
 import type { EventHandlers, EventHandler, EventName } from './h.types'
+import type { HostComponent } from './component'
 import { entries } from './utils/objects'
 
 export const addEventListeners = (
   listeners: EventHandlers = {}, 
   el: Element | null,
-  hostComponent: unknown = null
+  hostComponent: HostComponent | null = null
 ): EventHandlers => {
   const addedListeners: EventHandlers = {}
 
@@ -29,7 +30,7 @@ export const addEventListener = (
   eventName: EventName, 
   handler: EventHandler, 
   el: Element,
-  hostComponent: unknown = null
+  hostComponent: HostComponent | null = null
 ): EventHandler => {
   function boundHandler(this: unknown, ...args: unknown[]) {
     if (hostComponent) {

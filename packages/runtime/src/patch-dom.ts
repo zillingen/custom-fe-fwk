@@ -2,7 +2,7 @@ import { removeAttribute, removeStyle, setAttribute, setStyle } from './attribut
 import { destroyDom } from './destroy-dom';
 import { DOM_TYPES, extractChildren } from './h';
 import type { EventHandlers, VElementNode, VNode, VNodeProps, VTextNode } from './h.types'
-import type { HostComponent } from './host-component.types';
+import type { HostComponent } from './component';
 import { mountDom } from './mount-dom';
 import { areNodesEqual } from './nodes-equal';
 import { ARRAY_DIFF_OP, arraysDiff, arraysDiffSequence } from './utils/arrays';
