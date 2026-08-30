@@ -1,14 +1,15 @@
 import { setAttributes } from './attributes';
 import { addEventListeners } from './events';
 import { DOM_TYPES } from './h';
-import type { VNodeProps, VElementNode, VFragmentNode, VNode, VTextNode } from './h.types'
-import type { HostComponent } from './component';
+import type { VNodeProps, VElementNode, VFragmentNode, VNode, VTextNode, VComponentNode } from './h.types'
+import type { ComponentInstance } from './component';
+import { extractPropsAndEvents } from './utils/props';
 
 export const mountDom = (
   vdom: VNode, 
   parentEl: HTMLElement, 
   index?: number | null,
-  hostComponent: HostComponent | null = null
+  hostComponent: ComponentInstance | null = null
 ): void => {
   switch (vdom.type) {
     case DOM_TYPES.TEXT:
@@ -19,6 +20,9 @@ export const mountDom = (
       break
     case DOM_TYPES.FRAGMENT:
       createFragmentNodes(vdom, parentEl, index, hostComponent)
+      break
+    case DOM_TYPES.COMPONENT:
+      createComponentNode(vdom, parentEl, index, hostComponent)
       break
     default:
       throw new Error(`Can't mount DOM from: ${vdom}`)
@@ -38,7 +42,7 @@ const createFragmentNodes = (
   vdom: VFragmentNode, 
   parentEl: HTMLElement, 
   index?: number | null,
-  hostComponent: HostComponent | null = null
+  hostComponent: ComponentInstance | null = null
 ) => {
   const { children } = vdom
   vdom.el = parentEl
@@ -57,7 +61,7 @@ const createElementNode = (
   vdom: VElementNode, 
   parentEl: HTMLElement, 
   index?: number | null,
-  hostComponent: HostComponent | null = null
+  hostComponent: ComponentInstance | null = null
 ) => {
   const { tag, props, children } = vdom
 
@@ -72,11 +76,26 @@ const createElementNode = (
   insert(element, parentEl, index)
 }
 
+const createComponentNode = (
+  vdom: VComponentNode, 
+  parentEl: HTMLElement, 
+  index?: number | null,
+  hostComponent: ComponentInstance | null = null
+) => {
+  const Component = vdom.tag
+  const { props, events } = extractPropsAndEvents(vdom)
+  const component = new Component(props, events, hostComponent)
+
+  component.mount(parentEl, index)
+  vdom.component = component
+  vdom.el = component.firstElement!
+}
+
 const addProps = (
   el: HTMLElement, 
   props: VNodeProps = {}, 
   vdom: VElementNode,
-  hostComponent: HostComponent | null
+  hostComponent: ComponentInstance | null
 ) => {
   const { on: events, ...attrs } = props
 

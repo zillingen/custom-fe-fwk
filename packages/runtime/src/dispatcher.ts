@@ -60,7 +60,7 @@ export class Dispatcher {
         try {
           handler()
         } catch {
-          // After handler errors should not prevent other after handlers from running
+          // TODO: After handler errors should not prevent other after handlers from running
           // but should be logged or handled appropriately
         }
       })

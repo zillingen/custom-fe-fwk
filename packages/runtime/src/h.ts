@@ -1,22 +1,44 @@
 import { withoutNulls } from './utils/arrays'
-import type { VNode, VNodeProps, VElementNode, VFragmentNode, VTextNode } from './h.types';
+import type { VNode, VNodeProps, VElementNode, VFragmentNode, VTextNode, VComponentNode } from './h.types';
+import type { ComponentClass } from './component';
 
 export const DOM_TYPES = {
   TEXT: 'text',
   ELEMENT: 'element',
   FRAGMENT: 'fragment',
+  COMPONENT: 'component',
 } as const;
 
-export const h = <K extends keyof HTMLElementTagNameMap>(
-  tag: K,
+export function h(
+  tag: keyof HTMLElementTagNameMap,
+  props?: VNodeProps,
+  children?: Array<VNode | string | null | undefined>
+): VElementNode
+
+export function h(
+  tag: ComponentClass,
+  props?: VNodeProps,
+  children?: Array<VNode | string | null | undefined>
+): VComponentNode
+
+export function h(
+  tag: keyof HTMLElementTagNameMap | ComponentClass,
   props: VNodeProps = {},
   children: Array<VNode | string | null | undefined> = []
-): VElementNode => {
+): VElementNode | VComponentNode {
+  if (typeof tag === 'string') {
+    return {
+      tag,
+      props,
+      type: DOM_TYPES.ELEMENT,
+      children: mapTextNodes(withoutNulls(children)),
+    }
+  }
+  
   return {
     tag,
     props,
-    children: mapTextNodes(withoutNulls(children)),
-    type: DOM_TYPES.ELEMENT
+    type: DOM_TYPES.COMPONENT
   }
 };
 
