@@ -17,6 +17,7 @@ describe('Dispatcher', () => {
 
   afterEach(() => {
     dispatcher.clear()
+    vi.restoreAllMocks()
   })
 
   describe('subscribe', () => {
@@ -141,9 +142,11 @@ describe('Dispatcher', () => {
       })
 
       it('handles errors in after handlers gracefully', () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
         const commandHandler = vi.fn()
+        const afterError = new Error('After handler error')
         const erroringAfterHandler = vi.fn(() => {
-          throw new Error('After handler error')
+          throw afterError
         })
 
         dispatcher.subscribe('test-command', commandHandler)
@@ -153,6 +156,110 @@ describe('Dispatcher', () => {
         const result = dispatcher.dispatch('test-command', 'payload')
         expect(result).toBe(true)
         expect(commandHandler).toHaveBeenCalledWith('payload')
+        expect(consoleError).toHaveBeenCalledWith(
+          'Error in after handler for command "test-command":',
+          afterError
+        )
+      })
+
+      it('continues executing remaining after handlers when one throws', () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+        const afterError = new Error('After handler error')
+        const erroringAfterHandler = vi.fn(() => {
+          throw afterError
+        })
+        const healthyAfterHandler = vi.fn()
+
+        dispatcher.subscribe('test-command', handler1)
+        dispatcher.afterEveryCommand(erroringAfterHandler)
+        dispatcher.afterEveryCommand(healthyAfterHandler)
+
+        dispatcher.dispatch('test-command', 'payload')
+
+        expect(erroringAfterHandler).toHaveBeenCalledTimes(1)
+        expect(healthyAfterHandler).toHaveBeenCalledTimes(1)
+        expect(consoleError).toHaveBeenCalledTimes(1)
+      })
+
+      it('re-throws the first error when multiple command handlers throw', () => {
+        const firstError = new Error('First error')
+        const secondError = new Error('Second error')
+        const firstHandler = vi.fn(() => {
+          throw firstError
+        })
+        const secondHandler = vi.fn(() => {
+          throw secondError
+        })
+
+        dispatcher.subscribe('test-command', firstHandler)
+        dispatcher.subscribe('test-command', secondHandler)
+
+        let thrown: unknown
+        try {
+          dispatcher.dispatch('test-command', 'payload')
+        } catch (error) {
+          thrown = error
+        }
+
+        expect(thrown).toBe(firstError)
+        expect(secondHandler).toHaveBeenCalledWith('payload')
+      })
+
+      it('logs after handler errors without masking command handler errors', () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+        const commandError = new Error('Command error')
+        const afterError = new Error('After handler error')
+        const erroringCommandHandler = vi.fn(() => {
+          throw commandError
+        })
+        const erroringAfterHandler = vi.fn(() => {
+          throw afterError
+        })
+
+        dispatcher.subscribe('test-command', erroringCommandHandler)
+        dispatcher.afterEveryCommand(erroringAfterHandler)
+
+        expect(() => dispatcher.dispatch('test-command', 'payload')).toThrow('Command error')
+        expect(consoleError).toHaveBeenCalledWith(
+          'Error in after handler for command "test-command":',
+          afterError
+        )
+      })
+
+      it('runs after handlers from the snapshot taken at dispatch time', () => {
+        const secondAfterHandler = vi.fn()
+        let unsubscribeSecond = () => {}
+
+        dispatcher.afterEveryCommand(() => {
+          unsubscribeSecond()
+        })
+        unsubscribeSecond = dispatcher.afterEveryCommand(secondAfterHandler)
+
+        dispatcher.subscribe('test-command', handler1)
+        dispatcher.dispatch('test-command', 'payload')
+
+        expect(secondAfterHandler).toHaveBeenCalledTimes(1)
+      })
+
+      it('logs after handler errors when there are no command handlers', () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+        const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        const afterError = new Error('After handler error')
+        const erroringAfterHandler = vi.fn(() => {
+          throw afterError
+        })
+
+        dispatcher.afterEveryCommand(erroringAfterHandler)
+
+        const result = dispatcher.dispatch('nonexistent-command', 'payload')
+
+        expect(result).toBe(false)
+        expect(erroringAfterHandler).toHaveBeenCalledTimes(1)
+        expect(consoleError).toHaveBeenCalledWith(
+          'Error in after handler for command "nonexistent-command":',
+          afterError
+        )
+        expect(consoleWarn).toHaveBeenCalledWith('No handlers for command: nonexistent-command')
       })
     })
   })

@@ -5,8 +5,7 @@ export type DOM_TYPES_TYPE = typeof DOM_TYPES[keyof typeof DOM_TYPES]
 
 export type VNode = VElementNode | VTextNode | VFragmentNode | VComponentNode
 
-// TODO: уточнить надо ли поддерживать JS native event names (вроде бы нет)
-export type EventName = keyof GlobalEventHandlersEventMap // | (string & {})
+export type EventName = keyof GlobalEventHandlersEventMap | (string & {})
 
 export type EventHandlers = Partial<{
   [K in EventName]: EventHandler | null | undefined
@@ -34,9 +33,9 @@ export type VComponentNode = {
   type: 'component'
   tag: ComponentClass
   props?: VNodeProps
-  children?: VNode[] // TODO: уточнить нужно ли
+  children?: VNode[] // TODO: implement later (component slots)
   component?: ComponentInstance
-  el?: HTMLElement // TODO: уточнить нужно ли
+  el?: HTMLElement
 }
 
 export type VTextNode = {

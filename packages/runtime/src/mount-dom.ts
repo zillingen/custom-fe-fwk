@@ -82,6 +82,10 @@ const createComponentNode = (
   index?: number | null,
   hostComponent: ComponentInstance | null = null
 ) => {
+  // TODO: implement component slots. `vdom.children` is slot content: pass it to the
+  // component and let its `render()` place it (e.g. `hFragment(this.children)`).
+  // Do not mount it here like `createElementNode` does: children belong to the
+  // component's rendered output, not to `parentEl`.
   const Component = vdom.tag
   const { props, events } = extractPropsAndEvents(vdom)
   const component = new Component(props, events, hostComponent)
