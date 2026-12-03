@@ -36,13 +36,23 @@ export class Dispatcher {
     }
   }
 
+  #runAfterHandlers(commandName: string): void {
+    for (const handler of [...this.#afterHandlers]) {
+      try {
+        handler()
+      } catch (error) {
+        console.error(`Error in after handler for command "${commandName}":`, error)
+      }
+    }
+  }
+
   dispatch(commandName: string, payload: unknown): boolean {
     const handlers = this.#subs.get(commandName)
 
     if (handlers?.length) {
       let hasError = false
       let error: unknown
-      
+
       // Execute all handlers, catching errors but continuing
       // Use a copy of the array to handle cases where handlers unsubscribe during execution
       const handlersCopy = [...handlers]
@@ -50,37 +60,25 @@ export class Dispatcher {
         try {
           handler(payload)
         } catch (e) {
-          hasError = true
-          error = e
+          if (!hasError) {
+            hasError = true
+            error = e
+          }
         }
       })
-      
+
       // Always execute after handlers
-      this.#afterHandlers.forEach((handler) => {
-        try {
-          handler()
-        } catch {
-          // After handler errors should not prevent other after handlers from running
-          // but should be logged or handled appropriately
-        }
-      })
-      
+      this.#runAfterHandlers(commandName)
+
       // Re-throw the first error if any occurred
       if (hasError) {
         throw error
       }
     } else {
       console.warn(`No handlers for command: ${commandName}`)
-      
+
       // Still execute after handlers even when no command handlers exist
-      this.#afterHandlers.forEach((handler) => {
-        try {
-          handler()
-        } catch {
-          // After handler errors should not prevent other after handlers from running
-          // but should be logged or handled appropriately
-        }
-      })
+      this.#runAfterHandlers(commandName)
     }
 
     return Boolean(handlers?.length)
