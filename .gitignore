@@ -6,3 +6,4 @@ var/
 .env
 .env.*
 coverage/
+examples/_*

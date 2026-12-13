@@ -1,20 +1,21 @@
 import { removeAttribute, removeStyle, setAttribute, setStyle } from './attributes';
 import { destroyDom } from './destroy-dom';
 import { DOM_TYPES, extractChildren } from './h';
-import type { EventHandlers, VElementNode, VNode, VNodeProps, VTextNode } from './h.types'
-import type { HostComponent } from './component';
+import type { EventHandlers, VComponentNode, VElementNode, VNode, VNodeProps, VTextNode } from './h.types'
+import type { ComponentInstance } from './component';
 import { mountDom } from './mount-dom';
 import { areNodesEqual } from './nodes-equal';
 import { ARRAY_DIFF_OP, arraysDiff, arraysDiffSequence } from './utils/arrays';
 import { objectsDiff } from './utils/objects';
 import { isNotBlankOrEmptyString } from './utils/strings';
 import { addEventListener } from './events'
+import { extractPropsAndEvents } from './utils/props';
 
 export const patchDOM = (
   oldVdom: VNode, 
   newVdom: VNode, 
   parentEl: HTMLElement,
-  hostComponent: HostComponent | null = null
+  hostComponent: ComponentInstance | null = null
 ): VNode => {
   if (!areNodesEqual(oldVdom, newVdom)) {
     const index = findIndexInParent(parentEl, oldVdom.el)
@@ -47,6 +48,14 @@ export const patchDOM = (
         oldVdom as VElementNode, 
         newVdom as VElementNode,
         hostComponent
+      )
+      break
+    }
+
+    case DOM_TYPES.COMPONENT: {
+      patchComponent(
+        oldVdom as VComponentNode, 
+        newVdom as VComponentNode
       )
       break
     }
@@ -84,7 +93,7 @@ const patchText = (oldVdom: VTextNode, newVdom: VTextNode) => {
 const patchElement = (
   oldVdom: VElementNode, 
   newVdom: VElementNode,
-  hostComponent: HostComponent | null
+  hostComponent: ComponentInstance | null
 ) => {
   const el = oldVdom.el
 
@@ -168,7 +177,7 @@ const patchEvents = (
   oldListeners: EventHandlers = {},
   oldEvents: EventHandlers = {},
   newEvents: EventHandlers = {},
-  hostComponent: HostComponent | null
+  hostComponent: ComponentInstance | null
 ) => {
   const { removed, added, updated } = objectsDiff(oldEvents, newEvents)
 
@@ -201,7 +210,7 @@ const patchEvents = (
 const patchChildren = (
   oldVdom: VNode, 
   newVdom: VNode,
-  hostComponent: HostComponent | null
+  hostComponent: ComponentInstance | null
 ) => {
   const oldChildren = extractChildren(oldVdom)
   const newChildren = extractChildren(newVdom)
@@ -263,4 +272,17 @@ const patchChildren = (
       }
     }
   }
+}
+
+const patchComponent = (oldVdom: VComponentNode, newVdom: VComponentNode) => {
+  const { component } = oldVdom
+  const { props } = extractPropsAndEvents(newVdom)
+
+  if (!component) {
+    throw new Error('The component property is undefined')
+  }
+
+  component.updateProps(props)
+  newVdom.component = component
+  newVdom.el = component.firstElement!
 }

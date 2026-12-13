@@ -16,7 +16,11 @@ export const destroyDom = (vdom: VNode): void => {
 
     case DOM_TYPES.FRAGMENT:
       removeFragmentNodes(vdom)
-      break
+      break;
+    
+    case DOM_TYPES.COMPONENT:
+      vdom.component?.unmount() 
+      break;
 
     default:
       throw new Error(` Can't destroy DOM from: ${vdom}`)

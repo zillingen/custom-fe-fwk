@@ -1,23 +1,29 @@
+import equal from 'fast-deep-equal'
 import { destroyDom } from './destroy-dom'
 import { DOM_TYPES, extractChildren } from './h'
-import type { VNode, VNodeProps } from './h.types'
+import type { EventHandler, EventHandlers, VNode, VNodeProps } from './h.types'
 import { mountDom } from './mount-dom'
 import { patchDOM } from './patch-dom'
-import { hasOwnProperty } from './utils/objects'
+import { entries, hasOwnProperty } from './utils/objects'
+import { Dispatcher } from './dispatcher'
+import { withoutNulls } from './utils/arrays'
 
-export type HostComponent = {
-  readonly offset: number
-}
+type ComponentProps = Omit<VNodeProps, 'on'>
 
 type DefineComponentArgs = {
   render: () => VNode
-  state: (props: VNodeProps) => Record<string, unknown>
-  [key: string]: (() => unknown) | ((props: VNodeProps) => Record<string, unknown>) | (() => VNode)
+  state: (props: ComponentProps) => Record<string, unknown>
+  [key: string]: (() => unknown) | ((props: ComponentProps) => Record<string, unknown>) | (() => VNode)
 }
 
 type ComponentState = ReturnType<DefineComponentArgs['state']>
 
-interface ComponentInstance {
+export type ComponentClass = new (
+  props?: ComponentProps, 
+  events?: EventHandlers, 
+  parentComponent?: ComponentInstance | null
+) => ComponentInstance
+export interface ComponentInstance {
   readonly state: ComponentState
   readonly hostEl: HTMLElement | null
   readonly elements: (HTMLElement | Text | undefined)[]
@@ -27,17 +33,30 @@ interface ComponentInstance {
   mount(hostEl: HTMLElement, index?: number | null): void
   unmount(): void
   updateState(state: ComponentState): void
+  updateProps(props: ComponentProps): void
 }
 
-export function defineComponent({ render, state, ...methods }: DefineComponentArgs): new (props?: VNodeProps) => ComponentInstance {
+export function defineComponent({ render, state, ...methods }: DefineComponentArgs): new (props?: ComponentProps) => ComponentInstance {
   class Component implements ComponentInstance {
+    props: ComponentProps
     state: ComponentState
     #isMounted: boolean = false
     #vdom: VNode | null = null
     #hostEl: HTMLElement | null = null
+    #eventHandlers: EventHandlers = {}
+    #parentComponent: ComponentInstance | null = null
+    #dispatcher = new Dispatcher()
+    #subscriptions: (() => void)[] = []
 
-    constructor(props: VNodeProps = {}) {
-      this.state = state(props)
+    constructor(
+      props: ComponentProps = {},
+      eventHandlers: EventHandlers = {},
+      parentComponent: ComponentInstance | null | undefined = null
+    ) {
+      this.props = props
+      this.state = state ? state(props) : {}
+      this.#eventHandlers = eventHandlers
+      this.#parentComponent = parentComponent
     }
 
     get hostEl(): HTMLElement | null {
@@ -50,7 +69,17 @@ export function defineComponent({ render, state, ...methods }: DefineComponentAr
       }
 
       if (this.#vdom.type === DOM_TYPES.FRAGMENT) {
-        return extractChildren(this.#vdom).map((child) => child.el)
+        return extractChildren(this.#vdom).flatMap((child) => {
+          if (child.type === DOM_TYPES.COMPONENT) {
+            if (!child.component) {
+              throw new Error('Child component not instatiated')
+            }
+
+            return child.component.elements
+          }
+
+          return [child.el]
+        })
       }
 
       return [this.#vdom.el]
@@ -69,6 +98,21 @@ export function defineComponent({ render, state, ...methods }: DefineComponentAr
       return 0
     }
 
+    emit(eventName: string, payload: unknown) {
+      this.#dispatcher.dispatch(eventName, payload)
+    }
+
+    updateProps(props: ComponentProps) {
+      const newProps = { ...this.props, ...props }
+
+      if (equal(this.props, newProps)) {
+        return 
+      }
+
+      this.props = newProps
+      this.#patch()
+    }
+
     updateState(state: ComponentState) {
       this.state = { ...this.state, ...state }
       this.#patch()
@@ -85,15 +129,24 @@ export function defineComponent({ render, state, ...methods }: DefineComponentAr
 
       this.#vdom = this.render()
       mountDom(this.#vdom, hostEl, index, this)
+      this.#wireEventHandlers()
+
       this.#hostEl = hostEl
       this.#isMounted = true
     }
 
     unmount() {
+      if (!this.#isMounted) {
+        throw new Error('Component is not mounted')
+      }
+
       destroyDom(this.#vdom!)
+      this.#subscriptions.forEach((unsubscribe) => unsubscribe())
+
       this.#vdom = null
-      this.#hostEl = null
       this.#isMounted = false
+      this.#hostEl = null
+      this.#subscriptions = []
     }
 
     #patch() {
@@ -108,6 +161,27 @@ export function defineComponent({ render, state, ...methods }: DefineComponentAr
       }
 
       this.#vdom = patchDOM(this.#vdom, vdom, this.#hostEl, this)
+    }
+
+    #wireEventHandlers() {
+      this.#subscriptions = withoutNulls(
+        entries(this.#eventHandlers).map(
+          ([eventName, handler]) => 
+            typeof handler === 'function'
+              ? this.#wireEventHandler(eventName, handler)
+              : null
+        )
+      )
+    }
+
+    #wireEventHandler(eventName: string, handler: EventHandler) {
+      return this.#dispatcher.subscribe(eventName, (paylaod) => {
+        if (this.#parentComponent) {
+          handler.call(this.#parentComponent, paylaod)
+        } else {
+          handler(paylaod)
+        }
+      })
     }
   }
 
